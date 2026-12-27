@@ -1,0 +1,130 @@
+---
+# vaultwarden tasks
+
+
+- name: Check settings of vaultwarden
+  ansible.builtin.assert:
+    that:
+      - vaultwarden_domain is match('^https?://[^/\s]+(/\S*)?$')
+      - vaultwarden_user is match('^[a-z_][a-z0-9_-]*$') and vaultwarden_user != 'root'
+      - vaultwarden_database is match('^[a-z_][a-z0-9_-]*$')
+      - vaultwarden_options is string
+    fail_msg: >-
+      vaultwarden_domain must be an address such as https://vault.example.com; vaultwarden_user and vaultwarden_database
+      take lower case letters, digits, _ and -, and the user can't be root; vaultwarden_options is text
+    quiet: true
+  tags: ['vaultwarden', 'config']
+
+
+# the role has the name of the system user and no password: PostgreSQL knows the user by its socket (peer)
+- name: Read role and database
+  ansible.builtin.command:
+    argv: >-
+      {{
+        vaultwarden_postgres + ['psql', '--cluster', vaultwarden_cluster, '-XAtc',
+        "SELECT 'role' FROM pg_roles WHERE rolname = '" ~ vaultwarden_user ~ "' UNION ALL "
+        ~ "SELECT 'database' FROM pg_database WHERE datname = '" ~ vaultwarden_database ~ "'"]
+      }}
+  become: true
+  register: vaultwarden_postgresql
+  changed_when: false
+  when: not ansible_check_mode
+  tags: ['vaultwarden', 'config']
+
+- name: Create role
+  ansible.builtin.command:
+    argv: "{{ vaultwarden_postgres + ['createuser', '--cluster', vaultwarden_cluster, vaultwarden_user] }}"
+  become: true
+  changed_when: true
+  when: not ansible_check_mode and 'role' not in vaultwarden_postgresql.stdout_lines
+  tags: ['vaultwarden', 'config']
+
+- name: Create database
+  ansible.builtin.command:
+    argv: >-
+      {{
+        vaultwarden_postgres + ['createdb', '--cluster', vaultwarden_cluster, '--owner', vaultwarden_user,
+        '--encoding', 'UTF8', '--template', 'template0', vaultwarden_database]
+      }}
+  become: true
+  changed_when: true
+  when: not ansible_check_mode and 'database' not in vaultwarden_postgresql.stdout_lines
+  tags: ['vaultwarden', 'config']
+
+
+- name: Create data directory
+  ansible.builtin.file:
+    path: '{{ vaultwarden_data_dir }}'
+    state: directory
+    owner: '{{ vaultwarden_user }}'
+    group: '{{ vaultwarden_user }}'
+    mode: '0700'
+  become: true
+  tags: ['vaultwarden', 'config']
+
+- name: Configure vaultwarden in {{ vaultwarden_env_file }}
+  ansible.builtin.template:
+    src: vaultwarden.env.j2
+    dest: '{{ vaultwarden_env_file }}'
+    owner: root
+    group: '{{ vaultwarden_user }}'
+    mode: '0640'
+  become: true
+  # the file holds secrets
+  diff: false
+  register: vaultwarden_env
+  tags: ['vaultwarden', 'config']
+
+
+# root in the container is vaultwarden_user on the host, which PostgreSQL sees on the socket;
+# the directory of the socket is mounted, as PostgreSQL creates a new socket on each start
+- name: Run container
+  ansible.builtin.import_role:
+    name: podman
+  vars:
+    podman_user: '{{ vaultwarden_user }}'
+    podman_networks: []
+    podman_volumes: []
+    podman_containers:
+      - name: vaultwarden
+        unit: |
+          Description=Vaultwarden
+        options: |
+          Image={{ vaultwarden_image }}
+          ContainerName=vaultwarden
+          EnvironmentFile={{ vaultwarden_env_file }}
+          PublishPort={{ vaultwarden_listen }}:8080
+          Volume={{ vaultwarden_data_dir }}:/data
+          Volume=/run/postgresql:/run/postgresql:ro
+          DropCapability=all
+          NoNewPrivileges=true
+          ReadOnly=true
+        # services of a user can't wait for PostgreSQL, a service of the system, so at boot it tries until it's there
+        service: |
+          Restart=always
+          RestartSec=5
+          TimeoutStartSec=900
+  tags: ['vaultwarden']
+
+
+# podman restarts the container only for a change of its own file
+- name: Restart vaultwarden with the changed settings
+  ansible.builtin.systemd_service:
+    name: vaultwarden.service
+    state: restarted
+    scope: user
+  become: true
+  become_user: '{{ vaultwarden_user }}'
+  when: podman_systemd.stat.exists and not ansible_check_mode and vaultwarden_env is changed and podman_files is not changed
+  tags: ['vaultwarden', 'config']
+
+# the service counts as started before vaultwarden has connected to the database and updated its tables
+- name: Wait for vaultwarden to answer
+  ansible.builtin.uri:
+    url: http://{{ vaultwarden_listen }}{{ vaultwarden_domain | urlsplit('path') | regex_replace('/$', '') }}/alive
+  register: vaultwarden_alive
+  until: vaultwarden_alive is success
+  retries: 30
+  delay: 2
+  when: podman_systemd.stat.exists and not ansible_check_mode
+  tags: ['vaultwarden', 'config', 'service']

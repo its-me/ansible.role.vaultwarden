@@ -1,0 +1,33 @@
+---
+# vaultwarden defaults
+
+
+# address of the web vault for browsers and apps, such as https://vault.example.com; required
+vaultwarden_domain: ''
+
+# a full version, so a new image comes only with a change here
+vaultwarden_version: 1.38.0
+vaultwarden_image: ghcr.io/dani-garcia/vaultwarden:{{ vaultwarden_version }}
+
+# address and port on the host, for the reverse proxy
+vaultwarden_listen: 127.0.0.1:8080
+
+
+# system user the container runs as, and PostgreSQL role of the same name
+vaultwarden_user: vaultwarden
+vaultwarden_base_dir: /var/lib
+vaultwarden_home: '{{ vaultwarden_base_dir }}/{{ vaultwarden_user }}'
+vaultwarden_data_dir: '{{ vaultwarden_home }}/data'
+vaultwarden_env_file: '{{ vaultwarden_home }}/vaultwarden.env'
+
+vaultwarden_database: vaultwarden
+
+
+# let anyone who reaches the server create an account
+vaultwarden_signups_allowed: false
+
+# Argon2 hash of the password of the admin page, from "vaultwarden hash"; empty turns the page off
+vaultwarden_admin_token: ''
+
+# other settings, as lines NAME=value without quotes around the value, written after those above
+vaultwarden_options: ''

@@ -1,0 +1,92 @@
+---
+# vaultwarden molecule verify
+
+
+# the instance has no systemd: the scenario checks what the container is given, without starting it
+- name: Verify
+  hosts: all
+  tasks:
+    - name: Read users
+      ansible.builtin.getent:
+        database: passwd
+
+    - name: Read files and directories
+      ansible.builtin.stat:
+        path: /var/lib/vaultwarden/{{ item }}
+      register: verify_stat
+      loop: ['', data, vaultwarden.env]
+
+    - name: Read settings
+      ansible.builtin.slurp:
+        src: /var/lib/vaultwarden/vaultwarden.env
+      register: verify_env
+
+    - name: Generate services of the user
+      ansible.builtin.command: /usr/libexec/podman/quadlet -dryrun -user
+      environment:
+        QUADLET_UNIT_DIRS: /etc/containers/systemd/users/{{ ansible_facts['getent_passwd']['vaultwarden'][1] }}
+      changed_when: false
+      register: verify_service
+
+    # with the address of the settings, as the container connects
+    - name: Connect to the database as the user
+      ansible.builtin.command:
+        argv:
+          - runuser
+          - -u
+          - vaultwarden
+          - --
+          - psql
+          - "{{ (verify_env.content | b64decode | regex_search('(?m)^DATABASE_URL=(.*)$', '\\1'))[0] }}"
+          - -XAtc
+          - >-
+            CREATE TABLE verify (); DROP TABLE verify;
+            SELECT current_user, pg_get_userbyid(datdba), pg_encoding_to_char(encoding), rolsuper
+            FROM pg_database, pg_roles WHERE datname = current_database() AND rolname = current_user
+      changed_when: false
+      register: verify_database
+
+    - name: Check user, files, service and database
+      vars:
+        verify_user: "{{ ansible_facts['getent_passwd']['vaultwarden'] }}"
+        verify_settings: '{{ (verify_env.content | b64decode).splitlines() }}'
+      ansible.builtin.assert:
+        that:
+          - verify_user[1] | int < 1000
+          - verify_user[4] == '/var/lib/vaultwarden'
+          - verify_user[5] == '/usr/sbin/nologin'
+          - verify_stat.results | map(attribute='stat.pw_name') | list == ['vaultwarden', 'vaultwarden', 'root']
+          - verify_stat.results[1].stat.mode == '0700'
+          - verify_stat.results[2].stat.mode == '0640'
+          - verify_stat.results[2].stat.gr_name == 'vaultwarden'
+          - "'DOMAIN=https://vault.example.com' in verify_settings"
+          - "'SIGNUPS_ALLOWED=false' in verify_settings"
+          - "'ADMIN_TOKEN=$argon2id$v=19$m=65540,t=3,p=4$c2FsdHNhbHQ$aGFzaGhhc2g' in verify_settings"
+          - "'SMTP_HOST=smtp.example.com' in verify_settings"
+          - "'---vaultwarden.service---' in verify_service.stdout"
+          - "'--publish 127.0.0.1:8080:8080' in verify_service.stdout"
+          - "'--env-file /var/lib/vaultwarden/vaultwarden.env' in verify_service.stdout"
+          - "'argon2id' not in verify_service.stdout"
+          - verify_database.stdout_lines[-1] == 'vaultwarden|vaultwarden|UTF8|f'
+
+
+- name: Verify that the role stops at invalid input
+  hosts: all
+  vars_files:
+    - vars/main.yml
+  tasks:
+    - name: Apply the role without a domain
+      block:
+        - name: Apply the role
+          ansible.builtin.include_role:
+            name: its_me.vaultwarden
+          vars:
+            vaultwarden_domain: ''
+
+        - name: Fail as the role accepted the settings
+          ansible.builtin.fail:
+            msg: The role passed without a domain
+      rescue:
+        - name: Check that the check of the settings failed
+          ansible.builtin.assert:
+            that: ansible_failed_task.name is search('Check settings of vaultwarden')

@@ -1,0 +1,24 @@
+---
+# vaultwarden molecule requirements
+
+
+roles:
+  - name: apt
+    src: https://github.com/its-me/ansible.role.apt.git
+    scm: git
+    version: main
+
+  - name: podman
+    src: https://github.com/its-me/ansible.role.podman.git
+    scm: git
+    version: main
+
+  - name: postgresql
+    src: https://github.com/its-me/ansible.role.postgresql.git
+    scm: git
+    version: main
+
+  - name: users
+    src: https://github.com/its-me/ansible.role.users.git
+    scm: git
+    version: main

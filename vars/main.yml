@@ -1,0 +1,6 @@
+---
+# vaultwarden vars
+
+
+vaultwarden_postgres: [runuser, -u, postgres, --]
+vaultwarden_cluster: '{{ postgresql_version }}/{{ postgresql_cluster }}'

@@ -1,0 +1,25 @@
+---
+# vaultwarden meta
+
+
+dependencies:
+  - role: users
+    users:
+      - user: '{{ vaultwarden_user }}'
+        realname: Vaultwarden
+        system: true
+        shell: /usr/sbin/nologin
+        base_dir: '{{ vaultwarden_base_dir }}'
+    users_groups: []
+    tags: ['vaultwarden']
+  - role: postgresql
+    postgresql_enabled: true
+    tags: ['vaultwarden']
+
+
+galaxy_info:
+  standalone: false
+  role_name: vaultwarden
+  namespace: its_me
+  author: Sergey Kanafyev
+  description: Runs Vaultwarden on Debian in a rootless Podman container, with its data in PostgreSQL
