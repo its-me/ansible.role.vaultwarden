@@ -138,12 +138,14 @@
           - ansible_facts['ansible_local']['vaultwarden']['postgresql_objects']['users'] == ['vaultwarden:p@ss:/word']
           - "'Network=pasta:-T,5432' in verify_local.results[1].content | b64decode"
           - "'/run/postgresql' not in verify_local.results[1].content | b64decode"
+          - "'[Install]' in verify_local.results[1].content | b64decode"
 
-    - name: Apply the role with another host
+    - name: Apply the role with another host and turned off
       ansible.builtin.include_role:
         name: its_me.vaultwarden
       vars:
         vaultwarden_postgresql_host: db.example.com
+        vaultwarden_enabled: false
 
     - name: Read settings and container for the other host
       ansible.builtin.slurp:
@@ -157,3 +159,4 @@
           - "'@db.example.com:5432/vaultwarden' in verify_remote.results[0].content | b64decode"
           - "'Network=' not in verify_remote.results[1].content | b64decode"
           - "'/run/postgresql' not in verify_remote.results[1].content | b64decode"
+          - "'[Install]' not in verify_remote.results[1].content | b64decode"

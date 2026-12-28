@@ -2,6 +2,8 @@
 # vaultwarden defaults
 
 
+vaultwarden_enabled: false
+
 # domain of the web vault for browsers and apps, such as vault.example.com, with a port if it isn't 443; required;
 # the address is always https, which the web vault needs
 vaultwarden_domain: ''

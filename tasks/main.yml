@@ -78,6 +78,7 @@
     podman_volumes: []
     podman_containers:
       - name: vaultwarden
+        enabled: '{{ vaultwarden_enabled | bool }}'
         unit: |
           Description=Vaultwarden
         options: |
@@ -110,7 +111,10 @@
     scope: user
   become: true
   become_user: '{{ vaultwarden_user }}'
-  when: podman_systemd.stat.exists and not ansible_check_mode and vaultwarden_env is changed and podman_files is not changed
+  when:
+    - vaultwarden_enabled | bool
+    - podman_systemd.stat.exists and not ansible_check_mode
+    - vaultwarden_env is changed and podman_files is not changed
   tags: ['vaultwarden', 'config']
 
 # the service counts as started before vaultwarden has connected to the database and updated its tables
@@ -121,5 +125,5 @@
   until: vaultwarden_alive is success
   retries: 30
   delay: 2
-  when: podman_systemd.stat.exists and not ansible_check_mode
+  when: vaultwarden_enabled | bool and podman_systemd.stat.exists and not ansible_check_mode
   tags: ['vaultwarden', 'config', 'service']

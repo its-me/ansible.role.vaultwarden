@@ -2,6 +2,7 @@
 # vaultwarden molecule vars
 
 
+vaultwarden_enabled: true
 vaultwarden_domain: vault.example.com
 vaultwarden_admin_token: $argon2id$v=19$m=65540,t=3,p=4$c2FsdHNhbHQ$aGFzaGhhc2g
 vaultwarden_options: |

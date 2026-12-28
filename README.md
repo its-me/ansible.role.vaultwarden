@@ -10,7 +10,7 @@ Runs [Vaultwarden](https://github.com/dani-garcia/vaultwarden), a server for the
 - Connects Vaultwarden to PostgreSQL over its Unix socket or, with `vaultwarden_postgresql_socket` off, over TCP with a password. On the socket, PostgreSQL recognizes the system user (`peer` authentication), so there is no database password and PostgreSQL needs no open port for it.
 - Writes the settings to `vaultwarden.env`, readable only by root and the user.
 - Runs the container as a systemd service of the user through the `podman` role, without capabilities and with a read-only root file system. A change of the settings or the version restarts it.
-- Waits until Vaultwarden answers, and fails the run if it doesn't.
+- Enables and starts the service with `vaultwarden_enabled` on, then waits until Vaultwarden answers and fails the run if it doesn't; otherwise disables and stops it, which is the default. The user, the settings and the database are set up either way, and PostgreSQL keeps running.
 
 Vaultwarden listens on `127.0.0.1` only and has no TLS of its own: the web vault needs HTTPS, so put a reverse proxy in front of it, see [below](#reverse-proxy).
 
@@ -24,6 +24,7 @@ Vaultwarden listens on `127.0.0.1` only and has no TLS of its own: the web vault
 
 | Variable | Default | Description |
 |---|---|---|
+| `vaultwarden_enabled` | `false` | Enable and start the service and restart it after a change; otherwise disable and stop it |
 | `vaultwarden_domain` | | Domain for browsers and apps, such as `vault.example.com`, without `https://` and with a port if it isn't 443; required |
 | `vaultwarden_version` | see [defaults](defaults/main.yml) | Version of the image |
 | `vaultwarden_image` | `ghcr.io/dani-garcia/vaultwarden:<version>` | Image |
@@ -53,6 +54,7 @@ The variables of the `postgresql` role apply here too, except for `postgresql_en
 ## Usage
 
 ```yaml
+vaultwarden_enabled: true
 vaultwarden_domain: vault.example.com
 vaultwarden_admin_token: '{{ vault_vaultwarden_admin_token }}'
 vaultwarden_options: |
@@ -163,7 +165,7 @@ The role makes no backups. Both parts are needed to restore: the database, such 
 
 ## Testing
 
-The Molecule scenario in `molecule/default` runs the role in an unprivileged Debian container and checks that a second run changes nothing. It verifies the user, the local fact, the files, the service Quadlet generates and that the user connects to its database with the address given to Vaultwarden, that a domain with a protocol fails the run, and the settings for a database over TCP, on this host and on another. The container has no systemd, so the scenario doesn't start Vaultwarden.
+The Molecule scenario in `molecule/default` runs the role in an unprivileged Debian container and checks that a second run changes nothing. It verifies the user, the local fact, the files, the service Quadlet generates and that the user connects to its database with the address given to Vaultwarden, that a domain with a protocol fails the run, the settings for a database over TCP, on this host and on another, and that the service starts at boot only when enabled. The container has no systemd, so the scenario doesn't start Vaultwarden.
 
 ```bash
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:$PWD" -w "$PWD" -e HOME=/tmp ghcr.io/its-me/ansible:molecule test
