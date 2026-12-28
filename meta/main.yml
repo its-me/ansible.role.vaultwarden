@@ -12,9 +12,6 @@ dependencies:
         base_dir: '{{ vaultwarden_base_dir }}'
     users_groups: []
     tags: ['vaultwarden']
-  - role: postgresql
-    postgresql_enabled: true
-    tags: ['vaultwarden']
 
 
 galaxy_info:

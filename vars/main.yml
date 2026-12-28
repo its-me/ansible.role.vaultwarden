@@ -2,5 +2,19 @@
 # vaultwarden vars
 
 
-vaultwarden_postgres: [runuser, -u, postgres, --]
-vaultwarden_cluster: '{{ postgresql_version }}/{{ postgresql_cluster }}'
+vaultwarden_database_local: "{{ vaultwarden_database_host in ['127.0.0.1', 'localhost'] }}"
+
+# local fact for the postgresql role
+vaultwarden_fact:
+  postgresql_objects:
+    users:
+      - "{{ vaultwarden_database_user }}{{ ':' ~ vaultwarden_database_password if vaultwarden_database_password else '' }}"
+    databases:
+      - '{{ vaultwarden_database }}:{{ vaultwarden_database_user }}'
+
+# urlencode leaves / as it is
+vaultwarden_database_url: >-
+  {{ 'postgresql://' ~ vaultwarden_database_user ~ '@/' ~ vaultwarden_database ~ '?host=/run/postgresql'
+  if vaultwarden_database_socket | bool
+  else 'postgresql://' ~ vaultwarden_database_user ~ ':' ~ vaultwarden_database_password | urlencode | replace('/', '%2F')
+  ~ '@' ~ vaultwarden_database_host ~ ':' ~ vaultwarden_database_port ~ '/' ~ vaultwarden_database }}

@@ -13,14 +13,27 @@ vaultwarden_image: ghcr.io/dani-garcia/vaultwarden:{{ vaultwarden_version }}
 vaultwarden_listen: 127.0.0.1:8080
 
 
-# system user the container runs as, and PostgreSQL role of the same name
+# system user the container runs as
 vaultwarden_user: vaultwarden
 vaultwarden_base_dir: /opt
 vaultwarden_home: '{{ vaultwarden_base_dir }}/{{ vaultwarden_user }}'
 vaultwarden_data_dir: '{{ vaultwarden_home }}/data'
 vaultwarden_env_file: '{{ vaultwarden_home }}/vaultwarden.env'
 
+
+# user and database, written to the local fact vaultwarden, from which the postgresql role creates them
 vaultwarden_database: vaultwarden
+vaultwarden_database_user: '{{ vaultwarden_user }}'
+vaultwarden_database_password: ''
+
+# connect over the Unix socket, where PostgreSQL knows the system user without a password;
+# false connects to the host and port with the password, 127.0.0.1 being this host
+vaultwarden_database_socket: true
+vaultwarden_database_host: 127.0.0.1
+vaultwarden_database_port: 5432
+
+# run the postgresql role on this host; off by default only with a database on another host
+vaultwarden_postgresql: '{{ vaultwarden_database_local }}'
 
 
 # let anyone who reaches the server create an account

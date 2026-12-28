@@ -8,6 +8,11 @@ roles:
     scm: git
     version: main
 
+  - name: facts
+    src: https://github.com/its-me/ansible.role.facts.git
+    scm: git
+    version: main
+
   - name: podman
     src: https://github.com/its-me/ansible.role.podman.git
     scm: git

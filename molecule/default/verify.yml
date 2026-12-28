@@ -52,6 +52,9 @@
         verify_settings: '{{ (verify_env.content | b64decode).splitlines() }}'
       ansible.builtin.assert:
         that:
+          - >-
+            ansible_facts['ansible_local']['vaultwarden'] ==
+            {'postgresql_objects': {'users': ['vaultwarden'], 'databases': ['vaultwarden:vaultwarden']}}
           - verify_user[1] | int < 1000
           - verify_user[4] == '/opt/vaultwarden'
           - verify_user[5] == '/usr/sbin/nologin'
@@ -67,6 +70,7 @@
           - "'--publish 127.0.0.1:8080:8080' in verify_service.stdout"
           - "'--env-file /opt/vaultwarden/vaultwarden.env' in verify_service.stdout"
           - "'argon2id' not in verify_service.stdout"
+          - "':/run/postgresql' in verify_service.stdout"
           - verify_database.stdout_lines[-1] == 'vaultwarden|vaultwarden|UTF8|f'
 
 
@@ -90,3 +94,66 @@
         - name: Check that the check of the settings failed
           ansible.builtin.assert:
             that: ansible_failed_task.name is search('Check settings of vaultwarden')
+
+
+- name: Verify a database over TCP
+  hosts: all
+  vars_files:
+    - vars/main.yml
+  vars:
+    vaultwarden_database_socket: false
+    vaultwarden_database_password: p@ss:/word
+    verify_env_file: /opt/vaultwarden/vaultwarden.env
+    verify_container_file: >-
+      /etc/containers/systemd/users/{{ ansible_facts['getent_passwd']['vaultwarden'][1] }}/vaultwarden.container
+  tasks:
+    - name: Apply the role with a password
+      ansible.builtin.include_role:
+        name: its_me.vaultwarden
+
+    - name: Read settings and container
+      ansible.builtin.slurp:
+        src: '{{ item }}'
+      register: verify_local
+      loop: ['{{ verify_env_file }}', '{{ verify_container_file }}']
+
+    # with the address of the settings, as the container connects
+    - name: Connect to the database
+      ansible.builtin.command:
+        argv:
+          - psql
+          - "{{ (verify_local.results[0].content | b64decode | regex_search('(?m)^DATABASE_URL=(.*)$', '\\1'))[0] }}"
+          - -XAtc
+          - SELECT current_user
+      changed_when: false
+      register: verify_login
+      failed_when: verify_login.stdout != 'vaultwarden'
+
+    - name: Check address, fact and container
+      ansible.builtin.assert:
+        that:
+          - >-
+            'DATABASE_URL=postgresql://vaultwarden:p%40ss%3A%2Fword@127.0.0.1:5432/vaultwarden'
+            in (verify_local.results[0].content | b64decode).splitlines()
+          - ansible_facts['ansible_local']['vaultwarden']['postgresql_objects']['users'] == ['vaultwarden:p@ss:/word']
+          - "'Network=pasta:-T,5432' in verify_local.results[1].content | b64decode"
+          - "'/run/postgresql' not in verify_local.results[1].content | b64decode"
+
+    - name: Apply the role with another host
+      ansible.builtin.include_role:
+        name: its_me.vaultwarden
+      vars:
+        vaultwarden_database_host: db.example.com
+
+    - name: Read settings and container for the other host
+      ansible.builtin.slurp:
+        src: '{{ item }}'
+      register: verify_remote
+      loop: ['{{ verify_env_file }}', '{{ verify_container_file }}']
+
+    - name: Check address and container for the other host
+      ansible.builtin.assert:
+        that:
+          - "'@db.example.com:5432/vaultwarden' in verify_remote.results[0].content | b64decode"
+          - "'Network=' not in verify_remote.results[1].content | b64decode"
+          - "'/run/postgresql' not in verify_remote.results[1].content | b64decode"
