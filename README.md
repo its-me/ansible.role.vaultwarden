@@ -17,7 +17,7 @@ Vaultwarden listens on `127.0.0.1` only and has no TLS of its own: the web vault
 ## Requirements
 
 - [`users`](https://github.com/its-me/ansible.role.users), [`facts`](https://github.com/its-me/ansible.role.facts), [`postgresql`](https://github.com/its-me/ansible.role.postgresql), [`podman`](https://github.com/its-me/ansible.role.podman) and [`apt`](https://github.com/its-me/ansible.role.apt) roles, found by their short names: next to this role in `roles/`, or in the same collection
-- `community.general` and `ansible.posix` collections, for the `users` role
+- `community.general` and `ansible.posix` collections, for the `users` role, and `community.postgresql`, for the `postgresql` role
 - Debian 13 or later
 
 ## Variables
