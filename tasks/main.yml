@@ -5,19 +5,19 @@
 - name: Check settings of vaultwarden
   ansible.builtin.assert:
     that:
-      - vaultwarden_domain is match('^https?://[^/\s]+(/\S*)?$')
+      - vaultwarden_domain is match('^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]+)?$')
       - vaultwarden_user is match('^[a-z_][a-z0-9_-]*$') and vaultwarden_user != 'root'
-      - vaultwarden_database is match('^[a-z_][a-z0-9_-]*$')
-      - vaultwarden_database_user is match('^[a-z_][a-z0-9_-]*$')
+      - vaultwarden_postgresql_database is match('^[a-z_][a-z0-9_-]*$')
+      - vaultwarden_postgresql_user is match('^[a-z_][a-z0-9_-]*$')
       - >-
-        vaultwarden_database_user == vaultwarden_user and vaultwarden_database_local | bool
-        if vaultwarden_database_socket | bool else vaultwarden_database_password | length > 0
+        vaultwarden_postgresql_user == vaultwarden_user and vaultwarden_postgresql_local | bool
+        if vaultwarden_postgresql_socket | bool else vaultwarden_postgresql_password | length > 0
       - vaultwarden_options is string
     fail_msg: >-
-      vaultwarden_domain must be an address such as https://vault.example.com; vaultwarden_user, vaultwarden_database and
-      vaultwarden_database_user take lower case letters, digits, _ and -, and the user can't be root;
-      with vaultwarden_database_socket, vaultwarden_database_user must be the same as vaultwarden_user and
-      vaultwarden_database_host this host, and without it vaultwarden_database_password is required;
+      vaultwarden_domain must be a domain such as vault.example.com, without https://; vaultwarden_user,
+      vaultwarden_postgresql_database and vaultwarden_postgresql_user take lower case letters, digits, _ and -, and the user can't be root;
+      with vaultwarden_postgresql_socket, vaultwarden_postgresql_user must be the same as vaultwarden_user and
+      vaultwarden_postgresql_host this host, and without it vaultwarden_postgresql_password is required;
       vaultwarden_options is text
     quiet: true
   tags: ['vaultwarden', 'config']
@@ -38,7 +38,7 @@
   vars:
     postgresql_enabled: true
     postgresql_facts: true
-  when: vaultwarden_postgresql | bool
+  when: vaultwarden_postgresql_role_enabled | bool
   tags: ['vaultwarden']
 
 
@@ -84,12 +84,12 @@
           Image={{ vaultwarden_image }}
           ContainerName=vaultwarden
           EnvironmentFile={{ vaultwarden_env_file }}
-          PublishPort={{ vaultwarden_listen }}:8080
+          PublishPort={{ vaultwarden_listen_host }}:{{ vaultwarden_listen_port }}:8080
           Volume={{ vaultwarden_data_dir }}:/data
-          {% if vaultwarden_database_socket | bool %}
+          {% if vaultwarden_postgresql_socket | bool %}
           Volume=/run/postgresql:/run/postgresql:ro
-          {% elif vaultwarden_database_local | bool %}
-          Network=pasta:-T,{{ vaultwarden_database_port }}
+          {% elif vaultwarden_postgresql_local | bool %}
+          Network=pasta:-T,{{ vaultwarden_postgresql_port }}
           {% endif %}
           DropCapability=all
           NoNewPrivileges=true
@@ -116,7 +116,7 @@
 # the service counts as started before vaultwarden has connected to the database and updated its tables
 - name: Wait for vaultwarden to answer
   ansible.builtin.uri:
-    url: http://{{ vaultwarden_listen }}{{ vaultwarden_domain | urlsplit('path') | regex_replace('/$', '') }}/alive
+    url: http://{{ vaultwarden_listen_host }}:{{ vaultwarden_listen_port }}/alive
   register: vaultwarden_alive
   until: vaultwarden_alive is success
   retries: 30

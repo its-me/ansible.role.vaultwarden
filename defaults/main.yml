@@ -2,7 +2,8 @@
 # vaultwarden defaults
 
 
-# address of the web vault for browsers and apps, such as https://vault.example.com; required
+# domain of the web vault for browsers and apps, such as vault.example.com, with a port if it isn't 443; required;
+# the address is always https, which the web vault needs
 vaultwarden_domain: ''
 
 # a full version, so a new image comes only with a change here
@@ -10,7 +11,8 @@ vaultwarden_version: 1.38.0
 vaultwarden_image: ghcr.io/dani-garcia/vaultwarden:{{ vaultwarden_version }}
 
 # address and port on the host, for the reverse proxy
-vaultwarden_listen: 127.0.0.1:8080
+vaultwarden_listen_host: 127.0.0.1
+vaultwarden_listen_port: 8080
 
 
 # system user the container runs as
@@ -22,18 +24,18 @@ vaultwarden_env_file: '{{ vaultwarden_home }}/vaultwarden.env'
 
 
 # user and database, written to the local fact vaultwarden, from which the postgresql role creates them
-vaultwarden_database: vaultwarden
-vaultwarden_database_user: '{{ vaultwarden_user }}'
-vaultwarden_database_password: ''
+vaultwarden_postgresql_database: vaultwarden
+vaultwarden_postgresql_user: '{{ vaultwarden_user }}'
+vaultwarden_postgresql_password: ''
 
 # connect over the Unix socket, where PostgreSQL knows the system user without a password;
 # false connects to the host and port with the password, 127.0.0.1 being this host
-vaultwarden_database_socket: true
-vaultwarden_database_host: 127.0.0.1
-vaultwarden_database_port: 5432
+vaultwarden_postgresql_socket: true
+vaultwarden_postgresql_host: 127.0.0.1
+vaultwarden_postgresql_port: 5432
 
-# run the postgresql role on this host; off by default only with a database on another host
-vaultwarden_postgresql: '{{ vaultwarden_database_local }}'
+# run the postgresql role on this host: by default with the socket, or with a host that is this one
+vaultwarden_postgresql_role_enabled: '{{ vaultwarden_postgresql_socket | bool or vaultwarden_postgresql_local | bool }}'
 
 
 # let anyone who reaches the server create an account

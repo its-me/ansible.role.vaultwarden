@@ -2,19 +2,19 @@
 # vaultwarden vars
 
 
-vaultwarden_database_local: "{{ vaultwarden_database_host in ['127.0.0.1', 'localhost'] }}"
+vaultwarden_postgresql_local: "{{ vaultwarden_postgresql_host in ['127.0.0.1', 'localhost'] }}"
 
 # local fact for the postgresql role
 vaultwarden_fact:
   postgresql_objects:
     users:
-      - "{{ vaultwarden_database_user }}{{ ':' ~ vaultwarden_database_password if vaultwarden_database_password else '' }}"
+      - "{{ vaultwarden_postgresql_user }}{{ ':' ~ vaultwarden_postgresql_password if vaultwarden_postgresql_password else '' }}"
     databases:
-      - '{{ vaultwarden_database }}:{{ vaultwarden_database_user }}'
+      - '{{ vaultwarden_postgresql_database }}:{{ vaultwarden_postgresql_user }}'
 
 # urlencode leaves / as it is
-vaultwarden_database_url: >-
-  {{ 'postgresql://' ~ vaultwarden_database_user ~ '@/' ~ vaultwarden_database ~ '?host=/run/postgresql'
-  if vaultwarden_database_socket | bool
-  else 'postgresql://' ~ vaultwarden_database_user ~ ':' ~ vaultwarden_database_password | urlencode | replace('/', '%2F')
-  ~ '@' ~ vaultwarden_database_host ~ ':' ~ vaultwarden_database_port ~ '/' ~ vaultwarden_database }}
+vaultwarden_postgresql_url: >-
+  {{ 'postgresql://' ~ vaultwarden_postgresql_user ~ '@/' ~ vaultwarden_postgresql_database ~ '?host=/run/postgresql'
+  if vaultwarden_postgresql_socket | bool
+  else 'postgresql://' ~ vaultwarden_postgresql_user ~ ':' ~ vaultwarden_postgresql_password | urlencode | replace('/', '%2F')
+  ~ '@' ~ vaultwarden_postgresql_host ~ ':' ~ vaultwarden_postgresql_port ~ '/' ~ vaultwarden_postgresql_database }}

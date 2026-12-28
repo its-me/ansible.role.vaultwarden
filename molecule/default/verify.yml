@@ -79,17 +79,17 @@
   vars_files:
     - vars/main.yml
   tasks:
-    - name: Apply the role without a domain
+    - name: Apply the role with a protocol in the domain
       block:
         - name: Apply the role
           ansible.builtin.include_role:
             name: its_me.vaultwarden
           vars:
-            vaultwarden_domain: ''
+            vaultwarden_domain: https://vault.example.com
 
         - name: Fail as the role accepted the settings
           ansible.builtin.fail:
-            msg: The role passed without a domain
+            msg: The role passed with a protocol in the domain
       rescue:
         - name: Check that the check of the settings failed
           ansible.builtin.assert:
@@ -101,8 +101,8 @@
   vars_files:
     - vars/main.yml
   vars:
-    vaultwarden_database_socket: false
-    vaultwarden_database_password: p@ss:/word
+    vaultwarden_postgresql_socket: false
+    vaultwarden_postgresql_password: p@ss:/word
     verify_env_file: /opt/vaultwarden/vaultwarden.env
     verify_container_file: >-
       /etc/containers/systemd/users/{{ ansible_facts['getent_passwd']['vaultwarden'][1] }}/vaultwarden.container
@@ -143,7 +143,7 @@
       ansible.builtin.include_role:
         name: its_me.vaultwarden
       vars:
-        vaultwarden_database_host: db.example.com
+        vaultwarden_postgresql_host: db.example.com
 
     - name: Read settings and container for the other host
       ansible.builtin.slurp:
