@@ -40,6 +40,49 @@ vaultwarden_postgresql_port: 5432
 vaultwarden_postgresql_role_enabled: '{{ vaultwarden_postgresql_socket | bool or vaultwarden_postgresql_local | bool }}'
 
 
+# run the nginx role on this host, with a site for the domain that passes the requests on to vaultwarden
+vaultwarden_nginx_role_enabled: true
+
+# run the letsencrypt role on this host, which issues the certificate of the site: needs a public domain that points
+# to the host, and port 80 open to the internet; false leaves the certificate below to you
+vaultwarden_letsencrypt_role_enabled: '{{ vaultwarden_nginx_role_enabled | bool }}'
+
+# certificate and private key of the site, which have to exist before the role runs without the letsencrypt role
+vaultwarden_nginx_certificate: /etc/letsencrypt/live/vaultwarden/fullchain.pem
+vaultwarden_nginx_certificate_key: /etc/letsencrypt/live/vaultwarden/privkey.pem
+
+# sites the nginx role gets, in the format of its nginx_sites; the variable of the map has a name of its own,
+# as all the sites of the host share them; vaultwarden_host and vaultwarden_https_port come from vaultwarden_domain
+vaultwarden_nginx_sites:
+  - name: vaultwarden
+    enabled: '{{ vaultwarden_enabled | bool }}'
+    extras: |
+      map $http_upgrade $vaultwarden_connection {
+          default upgrade
+          ''      close
+      }
+    options: |
+      listen {{ vaultwarden_https_port }} ssl
+      listen [::]:{{ vaultwarden_https_port }} ssl
+      http2 on
+      server_name {{ vaultwarden_host }}
+      ssl_certificate {{ vaultwarden_nginx_certificate }}
+      ssl_certificate_key {{ vaultwarden_nginx_certificate_key }}
+      # largest attachment or send
+      client_max_body_size 128m
+    locations:
+      - name: /
+        options: |
+          proxy_pass http://{{ vaultwarden_listen_host }}:{{ vaultwarden_listen_port }}
+          proxy_http_version 1.1
+          proxy_set_header Host $http_host
+          proxy_set_header X-Real-IP $remote_addr
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for
+          proxy_set_header X-Forwarded-Proto $scheme
+          proxy_set_header Upgrade $http_upgrade
+          proxy_set_header Connection $vaultwarden_connection
+
+
 # let anyone who reaches the server create an account
 vaultwarden_signups_allowed: false
 

@@ -1,0 +1,20 @@
+---
+# vaultwarden molecule prepare
+
+
+- name: Prepare
+  hosts: all
+  tasks:
+    - name: Install openssl
+      ansible.builtin.apt:
+        name: openssl
+        update_cache: true
+        install_recommends: false
+
+    - name: Create certificate of the site
+      ansible.builtin.command:
+        cmd: >-
+          openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=vault.example.com
+          -addext subjectAltName=DNS:vault.example.com
+          -keyout /etc/ssl/private/vaultwarden.key -out /etc/ssl/vaultwarden.pem
+        creates: /etc/ssl/vaultwarden.pem

@@ -10,6 +10,11 @@ vaultwarden_options: |
   SMTP_HOST=smtp.example.com
   SMTP_FROM=vault@example.com
 
+# without a server of the ACME protocol, the site gets the certificate of the prepare step
+vaultwarden_letsencrypt_role_enabled: false
+vaultwarden_nginx_certificate: /etc/ssl/vaultwarden.pem
+vaultwarden_nginx_certificate_key: /etc/ssl/private/vaultwarden.key
+
 # the package values, not the resources of the host
 postgresql_memory:
 postgresql_cpus:

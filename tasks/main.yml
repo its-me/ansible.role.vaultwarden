@@ -23,7 +23,7 @@
   tags: ['vaultwarden', 'config']
 
 
-- name: Record the database in the local facts
+- name: Record the database and the certificate in the local facts
   ansible.builtin.import_role:
     name: facts
   vars:
@@ -127,3 +127,23 @@
   delay: 2
   when: vaultwarden_enabled | bool and podman_systemd.stat.exists and not ansible_check_mode
   tags: ['vaultwarden', 'config', 'service']
+
+
+# issues the certificate of the fact, before the site that needs it
+- name: Run letsencrypt
+  ansible.builtin.import_role:
+    name: letsencrypt
+  vars:
+    letsencrypt_facts: true
+  when: vaultwarden_letsencrypt_role_enabled | bool
+  tags: ['vaultwarden']
+
+# the other sites of the host stay as they are
+- name: Run nginx
+  ansible.builtin.import_role:
+    name: nginx
+  vars:
+    nginx_enabled: true
+    nginx_sites: '{{ vaultwarden_nginx_sites }}'
+  when: vaultwarden_nginx_role_enabled | bool
+  tags: ['vaultwarden']

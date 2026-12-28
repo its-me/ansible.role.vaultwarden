@@ -13,6 +13,16 @@ roles:
     scm: git
     version: main
 
+  - name: letsencrypt
+    src: https://github.com/its-me/ansible.role.letsencrypt.git
+    scm: git
+    version: main
+
+  - name: nginx
+    src: https://github.com/its-me/ansible.role.nginx.git
+    scm: git
+    version: main
+
   - name: podman
     src: https://github.com/its-me/ansible.role.podman.git
     scm: git

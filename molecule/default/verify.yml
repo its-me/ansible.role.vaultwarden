@@ -46,7 +46,23 @@
       changed_when: false
       register: verify_database
 
-    - name: Check user, files, service and database
+    # nginx has nothing to pass the request on to, as Vaultwarden doesn't run
+    - name: Request the site
+      ansible.builtin.command:
+        argv:
+          - openssl
+          - s_client
+          - -quiet
+          - -verify_quiet
+          - -connect
+          - 127.0.0.1:443
+          - -servername
+          - vault.example.com
+        stdin: "GET / HTTP/1.1\r\nHost: vault.example.com\r\nConnection: close\r\n\r\n"
+      changed_when: false
+      register: verify_site
+
+    - name: Check user, files, service, database and site
       vars:
         verify_user: "{{ ansible_facts['getent_passwd']['vaultwarden'] }}"
         verify_settings: '{{ (verify_env.content | b64decode).splitlines() }}'
@@ -72,6 +88,7 @@
           - "'argon2id' not in verify_service.stdout"
           - "':/run/postgresql' in verify_service.stdout"
           - verify_database.stdout_lines[-1] == 'vaultwarden|vaultwarden|UTF8|f'
+          - verify_site.stdout is search('^HTTP/1.1 502 ')
 
 
 - name: Verify that the role stops at invalid input
@@ -153,10 +170,16 @@
       register: verify_remote
       loop: ['{{ verify_env_file }}', '{{ verify_container_file }}']
 
-    - name: Check address and container for the other host
+    - name: Read link of the site
+      ansible.builtin.stat:
+        path: /etc/nginx/sites-enabled/vaultwarden
+      register: verify_link
+
+    - name: Check address, container and site for the other host
       ansible.builtin.assert:
         that:
           - "'@db.example.com:5432/vaultwarden' in verify_remote.results[0].content | b64decode"
           - "'Network=' not in verify_remote.results[1].content | b64decode"
           - "'/run/postgresql' not in verify_remote.results[1].content | b64decode"
           - "'[Install]' not in verify_remote.results[1].content | b64decode"
+          - not verify_link.stat.exists
