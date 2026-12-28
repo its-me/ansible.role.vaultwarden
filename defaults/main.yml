@@ -15,7 +15,7 @@ vaultwarden_listen: 127.0.0.1:8080
 
 # system user the container runs as, and PostgreSQL role of the same name
 vaultwarden_user: vaultwarden
-vaultwarden_base_dir: /var/lib
+vaultwarden_base_dir: /opt
 vaultwarden_home: '{{ vaultwarden_base_dir }}/{{ vaultwarden_user }}'
 vaultwarden_data_dir: '{{ vaultwarden_home }}/data'
 vaultwarden_env_file: '{{ vaultwarden_home }}/vaultwarden.env'

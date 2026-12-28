@@ -12,13 +12,13 @@
 
     - name: Read files and directories
       ansible.builtin.stat:
-        path: /var/lib/vaultwarden/{{ item }}
+        path: /opt/vaultwarden/{{ item }}
       register: verify_stat
       loop: ['', data, vaultwarden.env]
 
     - name: Read settings
       ansible.builtin.slurp:
-        src: /var/lib/vaultwarden/vaultwarden.env
+        src: /opt/vaultwarden/vaultwarden.env
       register: verify_env
 
     - name: Generate services of the user
@@ -53,7 +53,7 @@
       ansible.builtin.assert:
         that:
           - verify_user[1] | int < 1000
-          - verify_user[4] == '/var/lib/vaultwarden'
+          - verify_user[4] == '/opt/vaultwarden'
           - verify_user[5] == '/usr/sbin/nologin'
           - verify_stat.results | map(attribute='stat.pw_name') | list == ['vaultwarden', 'vaultwarden', 'root']
           - verify_stat.results[1].stat.mode == '0700'
@@ -65,7 +65,7 @@
           - "'SMTP_HOST=smtp.example.com' in verify_settings"
           - "'---vaultwarden.service---' in verify_service.stdout"
           - "'--publish 127.0.0.1:8080:8080' in verify_service.stdout"
-          - "'--env-file /var/lib/vaultwarden/vaultwarden.env' in verify_service.stdout"
+          - "'--env-file /opt/vaultwarden/vaultwarden.env' in verify_service.stdout"
           - "'argon2id' not in verify_service.stdout"
           - verify_database.stdout_lines[-1] == 'vaultwarden|vaultwarden|UTF8|f'
 

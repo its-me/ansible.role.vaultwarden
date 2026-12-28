@@ -31,7 +31,7 @@ Vaultwarden listens on `127.0.0.1` only and has no TLS of its own: the web vault
 | `vaultwarden_admin_token` | `''` | Argon2 hash of the password of the admin page, `/admin`; empty turns the page off |
 | `vaultwarden_options` | `''` | Other [settings](https://github.com/dani-garcia/vaultwarden/blob/main/.env.template), as text with lines `NAME=value` |
 | `vaultwarden_user` | `vaultwarden` | System user and PostgreSQL role |
-| `vaultwarden_base_dir` | `/var/lib` | Directory of the home directory |
+| `vaultwarden_base_dir` | `/opt` | Directory of the home directory |
 | `vaultwarden_home` | `<base_dir>/<user>` | Home directory; change it only for a user that already exists with another one |
 | `vaultwarden_data_dir` | `<home>/data` | Attachments, keys and icons |
 | `vaultwarden_env_file` | `<home>/vaultwarden.env` | Settings file |
