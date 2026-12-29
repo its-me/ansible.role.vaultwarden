@@ -61,9 +61,10 @@ vaultwarden_nginx_sites:
           default upgrade
           ''      close
       }
+    listen:
+      - '{{ vaultwarden_https_port }} ssl'
+      - '[::]:{{ vaultwarden_https_port }} ssl'
     options: |
-      listen {{ vaultwarden_https_port }} ssl
-      listen [::]:{{ vaultwarden_https_port }} ssl
       server_name {{ vaultwarden_host }}
       ssl_certificate {{ vaultwarden_nginx_certificate }}
       ssl_certificate_key {{ vaultwarden_nginx_certificate_key }}
