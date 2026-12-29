@@ -64,7 +64,6 @@ vaultwarden_nginx_sites:
     options: |
       listen {{ vaultwarden_https_port }} ssl
       listen [::]:{{ vaultwarden_https_port }} ssl
-      http2 on
       server_name {{ vaultwarden_host }}
       ssl_certificate {{ vaultwarden_nginx_certificate }}
       ssl_certificate_key {{ vaultwarden_nginx_certificate_key }}

@@ -10,7 +10,7 @@ Runs [Vaultwarden](https://github.com/dani-garcia/vaultwarden), a server for the
 - Connects Vaultwarden to PostgreSQL over its Unix socket or, with `vaultwarden_postgresql_socket` off, over TCP with a password. On the socket, PostgreSQL recognizes the system user (`peer` authentication), so there is no database password and PostgreSQL needs no open port for it.
 - Writes the settings to `vaultwarden.env`, readable only by root and the user.
 - Runs the container as a systemd service of the user through the `podman` role, without capabilities and with a read-only root file system. A change of the settings or the version restarts it.
-- Runs the `letsencrypt` role, which issues the certificate `vaultwarden` for the domain, also from the local fact, and then the `nginx` role with a site, `vaultwarden`, that serves HTTP/2 and passes the requests on to Vaultwarden. Each has a variable to turn it off.
+- Runs the `letsencrypt` role, which issues the certificate `vaultwarden` for the domain, also from the local fact, and then the `nginx` role with a site, `vaultwarden`, that passes the requests on to Vaultwarden. Each has a variable to turn it off.
 - Enables and starts the service with `vaultwarden_enabled` on, then waits until Vaultwarden answers and fails the run if it doesn't; otherwise disables and stops it, which is the default. The site follows the same variable. The user, the settings, the database and the certificate are set up either way, and PostgreSQL and nginx keep running.
 
 Vaultwarden listens on `127.0.0.1` only and has no TLS of its own, which the web vault needs: nginx, in front of it, serves the domain over HTTPS, see [below](#reverse-proxy).
