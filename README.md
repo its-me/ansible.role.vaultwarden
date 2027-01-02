@@ -10,7 +10,7 @@ Runs [Vaultwarden](https://github.com/dani-garcia/vaultwarden), a server for the
 - Connects Vaultwarden to PostgreSQL over its Unix socket or, with `vaultwarden_postgresql_socket` off, over TCP with a password. On the socket, PostgreSQL recognizes the system user (`peer` authentication), so there is no database password and PostgreSQL needs no open port for it.
 - Writes the settings to `vaultwarden.env`, readable only by root and the user.
 - Runs the container as a systemd service of the user through the `podman` role, without capabilities and with a read-only root file system. A change of the settings or the version restarts it.
-- Runs the `letsencrypt` role, which issues the certificate `vaultwarden` for the domain, also from the local fact, and then the `nginx` role with a site, `vaultwarden`, that passes the requests on to Vaultwarden. Each has a variable to turn it off.
+- Runs the `nginx` role with a site, `vaultwarden`, that passes the requests on to Vaultwarden. The `nginx` role runs the `letsencrypt` role, which issues the certificate `vaultwarden` for the domain, also from the local fact. Each has a variable to turn it off.
 - Enables and starts the service with `vaultwarden_enabled` on, then waits until Vaultwarden answers and fails the run if it doesn't; otherwise disables and stops it, which is the default. The site follows the same variable. The certificate is issued only with it on, as the site answers the challenges for it. The user, the settings and the database are set up either way, and PostgreSQL and nginx keep running.
 
 Vaultwarden listens on `127.0.0.1` only and has no TLS of its own, which the web vault needs: nginx, in front of it, serves the domain over HTTPS, see [below](#reverse-proxy).
@@ -41,7 +41,7 @@ Vaultwarden listens on `127.0.0.1` only and has no TLS of its own, which the web
 | `vaultwarden_data_dir` | `<home>/data` | Attachments, keys and icons |
 | `vaultwarden_env_file` | `<home>/vaultwarden.env` | Settings file |
 | `vaultwarden_nginx_role_enabled` | `true` | Run the `nginx` role on this host, with the site of the domain |
-| `vaultwarden_letsencrypt_role_enabled` | `true` with `vaultwarden_nginx_role_enabled` and `vaultwarden_enabled` on | Run the `letsencrypt` role on this host, which issues the certificate of the site |
+| `vaultwarden_letsencrypt_role_enabled` | `true` with `vaultwarden_nginx_role_enabled` and `vaultwarden_enabled` on | Have the `nginx` role run the `letsencrypt` role, which issues the certificate of the site |
 | `vaultwarden_nginx_certificate` | `/etc/letsencrypt/live/vaultwarden/fullchain.pem` | Certificate of the site, with its chain |
 | `vaultwarden_nginx_certificate_key` | `/etc/letsencrypt/live/vaultwarden/privkey.pem` | Private key of the certificate |
 | `vaultwarden_nginx_sites` | see [defaults](defaults/main.yml) | Sites of the `nginx` role, in the format of its `nginx_sites`; a value of your own replaces the whole site |
@@ -116,7 +116,7 @@ Settings saved in the admin page go to `config.json` in the data directory and w
 
 ### Reverse proxy
 
-By default the role also sets up nginx as the reverse proxy, with a certificate from Let's Encrypt. Before the first run, the domain has to point to the host, and ports 80 and 443 have to be open in its firewall, 80 for the certificate and its renewals. The variables of the [`letsencrypt`](https://github.com/its-me/ansible.role.letsencrypt) and [`nginx`](https://github.com/its-me/ansible.role.nginx) roles apply here too, except for `letsencrypt_facts` and `nginx_enabled`, which are always on, `nginx_sites`, which this role replaces with `vaultwarden_nginx_sites`, and `letsencrypt_certificates`, which are left to the `letsencrypt` role itself. Other sites on the host stay as they are.
+By default the role also sets up nginx as the reverse proxy, with a certificate from Let's Encrypt. Before the first run, the domain has to point to the host, and ports 80 and 443 have to be open in its firewall, 80 for the certificate and its renewals. The variables of the [`letsencrypt`](https://github.com/its-me/ansible.role.letsencrypt) and [`nginx`](https://github.com/its-me/ansible.role.nginx) roles apply here too, except for `nginx_enabled` and `letsencrypt_facts`, which are always on, `nginx_letsencrypt_role_enabled`, which follows `vaultwarden_letsencrypt_role_enabled`, `nginx_sites`, which this role replaces with `vaultwarden_nginx_sites`, and `letsencrypt_certificates`, which are left to the `nginx` role run on its own. Other sites on the host stay as they are.
 
 With a certificate of your own, such as for a domain that isn't public, both files have to exist before the role runs:
 
@@ -126,7 +126,7 @@ vaultwarden_nginx_certificate: /etc/ssl/vault.example.com.pem
 vaultwarden_nginx_certificate_key: /etc/ssl/private/vault.example.com.key
 ```
 
-The site also redirects HTTP requests for the domain to HTTPS, unless `vaultwarden_domain` has a port other than 443.
+The site also redirects HTTP requests for the domain to HTTPS.
 
 With another reverse proxy, turn both roles off and have it pass the requests for the domain on to `vaultwarden_listen_host` and `vaultwarden_listen_port`, with the headers `Host`, `X-Real-IP`, `X-Forwarded-Proto` and those of WebSocket connections:
 
@@ -134,7 +134,7 @@ With another reverse proxy, turn both roles off and have it pass the requests fo
 vaultwarden_nginx_role_enabled: false
 ```
 
-Turning a role off later leaves what it has set up: to remove the site, set `state: absent` for the site `vaultwarden` in `nginx_sites` of the `nginx` role.
+Turning a role off later leaves what it has set up: to remove the site, set `state: absent` for the site `vaultwarden` in `nginx_sites` of the `nginx` role; to delete the certificate, set it for the certificate `vaultwarden` in `letsencrypt_certificates`.
 
 ### Service
 

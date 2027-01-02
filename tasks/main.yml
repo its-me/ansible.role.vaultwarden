@@ -129,24 +129,16 @@
   tags: ['vaultwarden', 'config', 'service']
 
 
-# issues the certificate of the fact; the site answers the challenges for it, and gets HTTPS from the nginx role below;
-# those of the variable are left to other runs of the role, which have their sites
-- name: Run letsencrypt
-  ansible.builtin.import_role:
-    name: letsencrypt
-  vars:
-    letsencrypt_facts: true
-    letsencrypt_certificates: []
-    nginx_sites: '{{ vaultwarden_nginx_sites }}'  # noqa: var-naming[no-role-prefix]
-  when: vaultwarden_letsencrypt_role_enabled | bool
-  tags: ['vaultwarden']
-
-# the other sites of the host stay as they are
+# the nginx role runs the letsencrypt role, which issues the certificate of the fact; the certificates of the variable are left
+# to other runs of the nginx role, which have their sites; the other sites of the host stay as they are
 - name: Run nginx
   ansible.builtin.import_role:
     name: nginx
   vars:
     nginx_enabled: true
+    nginx_letsencrypt_role_enabled: '{{ vaultwarden_letsencrypt_role_enabled | bool }}'
     nginx_sites: '{{ vaultwarden_nginx_sites }}'
+    letsencrypt_facts: true  # noqa: var-naming[no-role-prefix]
+    letsencrypt_certificates: []  # noqa: var-naming[no-role-prefix]
   when: vaultwarden_nginx_role_enabled | bool
   tags: ['vaultwarden']
