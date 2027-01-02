@@ -8,20 +8,13 @@ vaultwarden_postgresql_local: "{{ vaultwarden_postgresql_host in ['127.0.0.1', '
 vaultwarden_host: "{{ vaultwarden_domain | lower | regex_replace(':[0-9]+$', '') }}"
 vaultwarden_https_port: "{{ vaultwarden_domain | regex_search(':([0-9]+)$', '\\1') | default(['443'], true) | first }}"
 
-# local fact for the postgresql and letsencrypt roles
-vaultwarden_fact: >-
-  {{ vaultwarden_fact_postgresql | combine(vaultwarden_fact_letsencrypt if vaultwarden_letsencrypt_role_enabled | bool else {}) }}
-vaultwarden_fact_postgresql:
+# local fact for the postgresql role
+vaultwarden_fact:
   postgresql_objects:
     users:
       - "{{ vaultwarden_postgresql_user }}{{ ':' ~ vaultwarden_postgresql_password if vaultwarden_postgresql_password else '' }}"
     databases:
       - '{{ vaultwarden_postgresql_database }}:{{ vaultwarden_postgresql_user }}'
-vaultwarden_fact_letsencrypt:
-  letsencrypt_certificates:
-    - name: vaultwarden
-      domains:
-        - '{{ vaultwarden_host }}'
 
 # urlencode leaves / as it is
 vaultwarden_postgresql_url: >-
