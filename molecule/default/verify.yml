@@ -62,6 +62,15 @@
       changed_when: false
       register: verify_site
 
+    - name: Request the site over HTTP
+      ansible.builtin.uri:
+        url: http://127.0.0.1/path?query=1
+        headers:
+          Host: vault.example.com
+        follow_redirects: none
+        status_code: 301
+      register: verify_http
+
     - name: Check user, files, service, database and site
       vars:
         verify_user: "{{ ansible_facts['getent_passwd']['vaultwarden'] }}"
@@ -89,6 +98,7 @@
           - "':/run/postgresql' in verify_service.stdout"
           - verify_database.stdout_lines[-1] == 'vaultwarden|vaultwarden|UTF8|f'
           - verify_site.stdout is search('^HTTP/1.1 502 ')
+          - verify_http.location == 'https://vault.example.com/path?query=1'
 
 
 - name: Verify that the role stops at invalid input

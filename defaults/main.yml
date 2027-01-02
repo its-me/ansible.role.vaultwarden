@@ -45,7 +45,8 @@ vaultwarden_nginx_role_enabled: true
 
 # run the letsencrypt role on this host, which issues the certificate of the site: needs a public domain that points
 # to the host, and port 80 open to the internet; false leaves the certificate below to you
-vaultwarden_letsencrypt_role_enabled: '{{ vaultwarden_nginx_role_enabled | bool }}'
+# by default only with vaultwarden_enabled on, as the site has to answer the challenges
+vaultwarden_letsencrypt_role_enabled: '{{ vaultwarden_nginx_role_enabled | bool and vaultwarden_enabled | bool }}'
 
 # certificate and private key of the site, which have to exist before the role runs without the letsencrypt role
 vaultwarden_nginx_certificate: /etc/letsencrypt/live/vaultwarden/fullchain.pem
@@ -56,6 +57,10 @@ vaultwarden_nginx_certificate_key: /etc/letsencrypt/live/vaultwarden/privkey.pem
 vaultwarden_nginx_sites:
   - name: vaultwarden
     enabled: '{{ vaultwarden_enabled | bool }}'
+    # the redirect goes to port 443 only
+    https_redirect: '{{ vaultwarden_https_port == "443" }}'
+    # answers the challenges of Let's Encrypt with any port
+    letsencrypt_thumbprint: '{{ nginx_letsencrypt_thumbprint }}'
     extras: |
       map $http_upgrade $vaultwarden_connection {
           default upgrade
